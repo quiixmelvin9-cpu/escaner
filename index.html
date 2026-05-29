@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Escolar QR</title>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    
+    /* Colores y variables */
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --primary-soft: #c7d2fe;
+      --success: #16a34a;
+      --success-dark: #15803d;
+      --error: #dc2626;
+      --error-dark: #b91c1c;
+      --warning: #f59e0b;
+      --gray-50: #f8fafc;
+      --gray-100: #0f172a;
+      --gray-200: #475569;
+      --gray-300: #64748b;
+      --gray-400: #94a3b8;
+      --gray-500: #cbd5e1;
+      --gray-600: #e2e8f0;
+      --gray-700: #f1f5f9;
+      --gray-800: #ffffff;
+      --gray-900: #fafbff;
+      --surface: rgba(255, 255, 255, 0.95);
+      --surface-strong: rgba(255, 255, 255, 1);
+      --bg: linear-gradient(180deg, #f8fafc 0%, #eef2ff 55%, #ffffff 100%);
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-strong: rgba(255, 255, 255, 0.98);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: rgba(15, 23, 42, 0.08);
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      --hover: rgba(79, 70, 229, 0.08);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08), transparent 18%),
+                  radial-gradient(circle at 80% 90%, rgba(255,255,255,0.06), transparent 18%);
+      opacity: 0.9;
+      z-index: -1;
+      filter: blur(1px);
+    }
+
+    h1, h2, h3 {
+      margin: 0 0 16px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    h1 { font-size: 28px; color: var(--text); }
+    h2 { font-size: 22px; color: var(--text); }
+    h3 { font-size: 18px; color: var(--gray-500); }
+
+    /* Login Page */
+    .login-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 45%, #f8fafc 100%);
+      overflow: hidden;
+    }
+
+    .login-page::before {
+      content: '';
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: rgba(79, 70, 229, 0.08);
+      top: -120px;
+      right: -120px;
+      filter: blur(18px);
+      pointer-events: none;
+    }
+
+    .login-card {
+      position: relative;
+      width: min(420px, 100%);
+      padding: 42px 34px;
+      background: var(--surface);
+      border-radius: 28px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      animation: slideIn 0.45s ease-out;
+      text-align: center;
+      overflow: hidden;
+      color: var(--text);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .login-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 30px;
+    }
+
+    .login-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+
+    /* Formularios */
+    label {
+      display: block;
+      margin: 16px 0 8px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 14px;
+      font: inherit;
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    input::placeholder,
+    textarea::placeholder,
+    select::placeholder {
+      color: rgba(15, 23, 42, 0.4);
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%230f172a' viewBox='0 0 20 20'%3E%3Cpath d='M5.23 7.21a.75.75 0 011.06-.02L10 10.67l3.71-3.48a.75.75 0 011.04 1.08l-4.25 4a.75.75 0 01-1.04 0l-4.25-4a.75.75 0 01-.02-1.06z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px 16px;
+      padding-right: 44px;
+    }
+
+    select option {
+      background: rgba(248, 250, 252, 0.98);
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(79, 70, 229, 0.7);
+      background: rgba(255, 255, 255, 1);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    /* Botones */
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 20px;
+      color: #f8fafc;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      position: relative;
+      overflow: hidden;
+      min-height: 48px;
+      background: rgba(56, 189, 248, 0.82);
+    }
+
+    button:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12); }
+    button:active { transform: translateY(0); }
+    button:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 3px; }
+
+    .btn-save {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.88), rgba(6, 182, 212, 0.86));
+    }
+
+    .btn-edit {
+      background: linear-gradient(135deg, rgba(71, 85, 105, 0.92), rgba(51, 65, 85, 0.92));
+      color: #e2e8f0;
+    }
+
+    .btn-delete {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(185, 28, 28, 0.9));
+    }
+
+    .btn-cancel {
+      background: linear-gradient(135deg, rgba(71, 85, 105, 0.95), rgba(51, 65, 85, 0.95));
+    }
+
+    .btn-dark {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 18px;
+      padding: 12px 22px;
+      min-height: 44px;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.18);
+    }
+
+    body.dark .btn-dark {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Layout */
+    .layout {
+      min-height: 100vh;
+      display: flex;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f4 55%, #f8fafc 100%);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%);
+      color: var(--text);
+      padding: 28px 20px;
+      flex-shrink: 0;
+      box-shadow: 4px 0 28px rgba(15, 23, 42, 0.08);
+      overflow-y: auto;
+      border-right: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 24px;
+      color: var(--text);
+      letter-spacing: -0.8px;
+    }
+
+    .sidebar p {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--text-muted);
+      opacity: 0.9;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      padding-bottom: 16px;
+    }
+
+    .sidebar strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.8;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .nav-btn {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 14px 18px;
+      background: rgba(15, 23, 42, 0.05);
+      text-align: left;
+      color: var(--text);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 14px;
+      transition: all 0.25s ease;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.35px;
+    }
+
+    .nav-btn:hover {
+      background: rgba(79, 70, 229, 0.08);
+      color: var(--text);
+      transform: translateX(1px);
+      box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.12);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95));
+      color: #fff;
+      border-color: transparent;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(79, 70, 229, 0.14);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 32px;
+      overflow-x: auto;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(255, 255, 255, 0.95));
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 32px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 24px;
+      border-radius: 22px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar h1 { margin: 0; font-size: 26px; color: var(--text); }
+
+    .theme-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(79, 70, 229, 0.1);
+      color: #3730a3;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      --indicator-dot: #4338ca;
+    }
+
+    .theme-indicator::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--indicator-dot);
+    }
+
+    body.dark .theme-indicator {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      --indicator-dot: #cbd5e1;
+    }
+
+    .topbar-description {
+      color: var(--gray-500);
+      font-size: 14px;
+      max-width: 420px;
+      line-height: 1.6;
+    }
+
+    .empty-state {
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.7;
+      margin-top: 10px;
+      opacity: 0.9;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
+      border: 1px solid var(--border);
+    }
+
+    .card:hover {
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .grid > div {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Tablas */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      min-width: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+
+    th, td {
+      padding: 18px 16px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    thead th {
+      background: rgba(241, 245, 249, 0.95);
+      color: var(--text);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+    }
+
+    tbody tr {
+      background: rgba(248, 250, 252, 0.96);
+      color: var(--text);
+    }
+
+    tbody tr td {
+      background: transparent;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+
+    tbody tr:hover {
+      background: rgba(79, 70, 229, 0.08);
+    }
+
+    .no-data-row td {
+      background: rgba(79, 70, 229, 0.05);
+      color: var(--text-muted);
+      text-align: center;
+      padding: 22px 16px;
+    }
+
+    /* Estados */
+    .estado {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 6px 12px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .presente {
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+    }
+
+    .ausente {
+      background: linear-gradient(135deg, var(--error) 0%, var(--error-dark) 100%);
+    }
+
+    .justificada {
+      background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%);
+    }
+
+    /* Acciones */
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .actions button {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 50;
+      display: none;
+      padding: 16px 20px;
+      border-radius: 10px;
+      background: var(--error);
+      color: #fff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+      font-weight: 600;
+      animation: slideInRight 0.4s ease-out;
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .toast.ok { background: var(--success); }
+
+    /* QR */
+    .qr-box {
+      display: grid;
+      gap: 16px;
+      justify-items: start;
+      background: var(--gray-50);
+      padding: 20px;
+      border-radius: 12px;
+      border: 2px dashed var(--gray-300);
+    }
+
+    .qr-box img {
+      width: 240px;
+      height: 240px;
+      border: 12px solid #fff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      border-radius: 10px;
+    }
+
+    .student-qr {
+      display: grid;
+      gap: 16px;
+      justify-items: start;
+    }
+
+    .student-qr img {
+      width: 260px;
+      height: 260px;
+      border: 12px solid #fff;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .student-qr code {
+      display: block;
+      max-width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--gray-100);
+      overflow-x: auto;
+      border: 1px solid var(--gray-200);
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    /* Video */
+    video {
+      width: 100%;
+      max-width: 560px;
+      min-height: 320px;
+      background: var(--gray-900);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Scanner */
+    .scan-shell {
+      max-width: 600px;
+      background: var(--gray-900);
+      color: #fff;
+      border: 1px solid var(--gray-700);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .scan-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .scan-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .scan-frame {
+      position: relative;
+      min-height: 320px;
+      background: #000;
+      border: 2px solid var(--gray-700);
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+    }
+
+    .scan-frame video {
+      width: 100%;
+      max-width: none;
+      height: 320px;
+      min-height: 320px;
+      object-fit: cover;
+    }
+
+    .scan-hint {
+      position: absolute;
+      z-index: 2;
+      color: var(--gray-300);
+      text-align: center;
+      font-size: 14px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .scan-student {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--gray-800);
+      border: 1px solid var(--gray-700);
+      border-radius: 10px;
+    }
+
+    .scan-success {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border: 2px solid var(--success);
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      font-weight: 600;
+      animation: slideInUp 0.4s ease-out;
+    }
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .scan-success.visible { display: block; }
+
+    /* Modo oscuro */
+    body.dark {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #e2e8f0;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --surface: rgba(15, 23, 42, 0.96);
+      --surface-strong: rgba(15, 23, 42, 0.98);
+      --border: rgba(71, 85, 105, 0.22);
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+      --hover: rgba(255, 255, 255, 0.08);
+      --gray-100: #e2e8f0;
+      --gray-200: #cbd5e1;
+      --gray-300: #94a3b8;
+      --gray-400: #64748b;
+      --gray-500: #475569;
+      --gray-600: #334155;
+      --gray-700: #1e293b;
+      --gray-800: #111827;
+      --gray-900: #090b14;
+    }
+
+    body.dark .card,
+    body.dark .login-card {
+      background: var(--gray-800);
+      color: var(--gray-100);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    body.dark .login-page {
+      background: linear-gradient(135deg, #0b1221 0%, #111827 45%, #0f172a 100%);
+    }
+
+    body.dark .login-page::before {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    body.dark table {
+      background: transparent;
+    }
+
+    body.dark .topbar {
+      background: var(--gray-800);
+    }
+
+    body.dark thead th {
+      background: rgba(51, 65, 85, 0.9);
+      color: var(--gray-100);
+      border-bottom-color: rgba(71, 85, 105, 0.9);
+    }
+
+    body.dark tbody tr {
+      background: #1f2937;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.dark tbody tr td {
+      background: transparent;
+      color: var(--gray-100);
+      border-bottom: 1px solid rgba(71, 85, 105, 0.9);
+    }
+
+    body.dark tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    body.dark tbody tr:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    body.dark input,
+    body.dark select,
+    body.dark textarea {
+      background: var(--gray-700);
+      color: var(--gray-100);
+      border-color: var(--gray-600);
+    }
+
+    body.dark select {
+      background: var(--gray-700);
+      color: var(--gray-100);
+    }
+
+    body.dark select option {
+      background: var(--gray-800);
+      color: var(--gray-100);
+    }
+
+    body.dark input:focus,
+    body.dark select:focus,
+    body.dark textarea:focus {
+      background: var(--gray-800);
+      border-color: var(--primary);
+    }
+
+    body.dark .main {
+      background: var(--gray-900);
+    }
+
+    body.dark .qr-box {
+      background: var(--gray-700);
+      border-color: var(--gray-600);
+    }
+
+    body.dark .student-qr code {
+      background: var(--gray-700);
+      border-color: var(--gray-600);
+      color: var(--gray-100);
+    }
+
+    body.dark .layout {
+      background: linear-gradient(180deg, #111827 0%, #0f172a 100%);
+    }
+
+    body.dark .sidebar {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(12, 20, 34, 0.98) 100%);
+      color: var(--gray-100);
+      border-right: 1px solid rgba(71, 85, 105, 0.22);
+    }
+
+    body.dark .brand {
+      color: var(--gray-100);
+    }
+
+    body.dark .sidebar p {
+      color: var(--gray-400);
+      border-bottom-color: rgba(71, 85, 105, 0.22);
+    }
+
+    body.dark .sidebar strong {
+      color: var(--gray-100);
+    }
+
+    body.dark .nav-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gray-100);
+      border-color: rgba(71, 85, 105, 0.18);
+    }
+
+    body.dark .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gray-100);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    body.dark .nav-btn.active {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    body.dark .topbar-description {
+      color: var(--gray-400);
+    }
+
+    body.dark .empty-state {
+      color: var(--gray-300);
+    }
+
+    body.dark .no-data-row td {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gray-200);
+    }
+
+    /* Mobile Toggle */
+    .mobile-toggle {
+      display: none;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      margin-bottom: 16px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .layout { display: block; }
+      .mobile-toggle { display: block; }
+      .sidebar {
+        display: none;
+        width: 100%;
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 40;
+        height: 100vh;
+        border-radius: 0;
+      }
+      .sidebar.open { display: block; }
+      .main {
+        padding: 16px;
+      }
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .topbar h1 { margin: 0; }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 24px; }
+      h2 { font-size: 20px; }
+      .card {
+        padding: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 24px;
+      }
+      .login-card h1 {
+        font-size: 28px;
+      }
+      table {
+        font-size: 13px;
+      }
+      th, td {
+        padding: 12px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div id="app"></div>
+
+  <script>
+    const app = document.getElementById('app');
+    const toast = document.getElementById('toast');
+    const API_BASE = 'api.php';
+    let token = localStorage.getItem('token') || '';
+    let usuario = JSON.parse(localStorage.getItem('usuario') || 'null');
+    let currentSection = '';
+    let scannerStream = null;
+    let scannerAnimation = null;
+    if (localStorage.getItem('darkMode') === '1') document.body.classList.add('dark');
+
+    function showToast(message, ok = false) {
+      if (window.Swal) {
+        Swal.fire({
+          position: 'center',
+          icon: ok ? 'success' : 'error',
+          title: message,
+          confirmButtonColor: ok ? '#22c55e' : '#ef4444',
+          confirmButtonText: 'Aceptar',
+          timer: ok ? 2200 : undefined,
+          timerProgressBar: ok
+        });
+        return;
+      }
+      toast.textContent = message;
+      toast.className = `toast ${ok ? 'ok' : ''}`;
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 3500);
+    }
+
+    async function confirmAction(title, text = 'Esta acción no se puede deshacer.') {
+      if (!window.Swal) return confirm(title);
+      const result = await Swal.fire({
+        title,
+        text,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Sí, continuar',
+        cancelButtonText: 'Cancelar'
+      });
+      return result.isConfirmed;
+    }
+
+    async function apiFetch(method, url, body) {
+      const options = {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        }
+      };
+      if (body !== undefined) options.body = JSON.stringify(body);
+
+      let res;
+      try {
+        const [pathOnly, queryString = ''] = url.split('?');
+        const apiUrl = `${API_BASE}?path=${encodeURIComponent(pathOnly)}${queryString ? `&${queryString}` : ''}`;
+        res = await fetch(apiUrl, options);
+      } catch (err) {
+        showToast('No se pudo conectar con la API PHP. Revisa Apache y MySQL en XAMPP.');
+        throw err;
+      }
+
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (err) {
+        showToast('La API no respondió JSON. Revisa api.php y la conexión a MySQL.');
+        throw err;
+      }
+      if (!res.ok) {
+        showToast(data.error || 'Error en la solicitud');
+        throw new Error(data.error || 'Error en la solicitud');
+      }
+      return data;
+    }
+
+    function logout() {
+      const currentTheme = localStorage.getItem('darkMode');
+      localStorage.clear();
+      if (currentTheme !== null) {
+        localStorage.setItem('darkMode', currentTheme);
+      }
+      token = '';
+      usuario = null;
+      stopScanner();
+      renderLogin();
+    }
+
+    function setTheme(isDark) {
+      const enabled = Boolean(isDark);
+      document.body.classList.toggle('dark', enabled);
+      const toggle = document.getElementById('themeToggle');
+      const indicator = document.getElementById('themeIndicator');
+      if (toggle) {
+        toggle.textContent = enabled ? 'Modo claro' : 'Modo oscuro';
+      }
+      if (indicator) {
+        indicator.textContent = enabled ? 'Oscuro' : 'Claro';
+        indicator.style.background = enabled ? 'rgba(255, 255, 255, 0.08)' : 'rgba(79, 70, 229, 0.1)';
+        indicator.style.color = enabled ? '#cbd5e1' : '#3730a3';
+        indicator.style.setProperty('--indicator-dot', enabled ? '#cbd5e1' : '#4338ca');
+      }
+      localStorage.setItem('darkMode', enabled ? '1' : '0');
+    }
+
+    function toggleDarkMode() {
+      setTheme(!document.body.classList.contains('dark'));
+    }
+
+    function localDateValue(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function renderLogin() {
+      app.innerHTML = `
+        <section class="login-page">
+          <form class="login-card" id="loginForm">
+            <div class="login-header">
+              <h1 class="login-title">Ingreso Seguro</h1>
+            </div>
+            <label>Email</label>
+            <input id="loginEmail" name="email" type="email" placeholder="ejemplo@escuela.com" value="admin@escuela.com" required>
+            <label>Password</label>
+            <input id="loginPassword" name="password" type="password" placeholder="Ingresa tu contraseña" value="1234" required>
+            <div style="height:16px"></div>
+            <button class="btn-save" type="submit">Ingresar</button>
+          </form>
+        </section>
+      `;
+      document.getElementById('loginForm').onsubmit = async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.target);
+        try {
+          const data = await apiFetch('POST', '/api/auth/login', Object.fromEntries(form.entries()));
+          token = data.token;
+          usuario = data.usuario;
+          localStorage.setItem('token', token);
+          localStorage.setItem('usuario', JSON.stringify(usuario));
+          renderDashboard();
+        } catch (err) {}
+      };
+    }
+
+    function renderDashboard() {
+      const sections = {
+        administrador: ['Alumnos', 'Profesores', 'Cursos', 'Carreras', 'Reportes'],
+        profesor: ['Mis cursos', 'Asistencia', 'Alumnos', 'Notas', 'Reportes'],
+        alumno: ['Mis cursos', 'Mi QR', 'Horarios', 'Asistencias', 'Notas']
+      }[usuario.rol];
+
+      app.innerHTML = `
+        <div class="layout">
+          <aside class="sidebar" id="sidebar">
+            <div class="brand">Escuela QR</div>
+            <p>${usuario.nombre}<br><strong>${usuario.rol}</strong></p>
+            ${sections.map((section) => `<button class="nav-btn" onclick="goSection('${section}')">${section}</button>`).join('')}
+            <button class="btn-delete" onclick="logout()">Salir</button>
+          </aside>
+          <main class="main">
+            <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">Menu</button>
+            <div class="topbar">
+              <div>
+                <h1 id="title"></h1>
+                <span id="themeIndicator" class="theme-indicator">Claro</span>
+              </div>
+              <button id="themeToggle" class="btn-dark" onclick="toggleDarkMode()">Modo oscuro</button>
+            </div>
+            <div id="content"></div>
+          </main>
+        </div>
+      `;
+      setTheme(localStorage.getItem('darkMode') === '1');
+      goSection(sections[0]);
+    }
+
+    function setActive(section) {
+      currentSection = section;
+      document.getElementById('title').textContent = section;
+      document.querySelectorAll('.nav-btn').forEach((btn) => btn.classList.toggle('active', btn.textContent === section));
+    }
+
+    function goSection(section) {
+      stopScanner();
+      setActive(section);
+      const key = section.toLowerCase().replaceAll(' ', '_');
+      const map = {
+        alumnos: usuario.rol === 'administrador' ? render_alumnos_admin : render_alumnos_profesor,
+        profesores: render_profesores,
+        cursos: render_cursos_admin,
+        carreras: render_carreras_admin,
+        reportes: usuario.rol === 'administrador' ? render_reportes_admin : render_reportes_profesor,
+        mis_cursos: usuario.rol === 'profesor' ? render_mis_cursos_profesor : render_mis_cursos_alumno,
+        mi_qr: render_mi_qr_alumno,
+        asistencia: render_asistencia_profesor,
+        notas: usuario.rol === 'profesor' ? render_notas_profesor : render_notas_alumno,
+        horarios: render_horarios_alumno,
+        escanear_qr: render_escanear_qr_alumno,
+        asistencias: render_asistencias_alumno
+      };
+      map[key]();
+    }
+
+    const content = () => document.getElementById('content');
+    const td = (v) => v ?? '';
+    const badge = (s) => `<span class="estado ${s}">${s}</span>`;
+
+    function formFields(fields, data = {}) {
+      return `<div class="grid">${fields.map((f) => {
+        if (f.type === 'select') {
+          return `<div><label>${f.label}</label><select name="${f.name}">${f.options.map((o) => `<option value="${o.value}" ${String(data[f.name]) === String(o.value) ? 'selected' : ''}>${o.label}</option>`).join('')}</select></div>`;
+        }
+        return `<div><label>${f.label}</label><input name="${f.name}" type="${f.type || 'text'}" value="${td(data[f.name])}" ${f.required ? 'required' : ''}></div>`;
+      }).join('')}</div>`;
+    }
+
+    function table(headers, rows) {
+      return `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr class="no-data-row"><td colspan="${headers.length}">Sin datos</td></tr>`}</tbody></table>`;
+    }
+
+    function qrPayloadForStudent(student) {
+      return JSON.stringify({
+        tipo: 'alumno',
+        id: Number(student.id),
+        nombre: student.nombre,
+        email: student.email || '',
+        rol: 'alumno'
+      });
+    }
+
+    function qrImageUrl(payload, size = 240) {
+      return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(payload)}`;
+    }
+
+    async function renderUserCrud(role) {
+      const [users, carreras] = await Promise.all([
+        apiFetch('GET', `/api/usuarios?rol=${role}`),
+        role === 'alumno' ? apiFetch('GET', '/api/carreras') : Promise.resolve([])
+      ]);
+      const carreraField = role === 'alumno'
+        ? `<div><label>Carrera</label><select name="carrera_id" required>${carreras.map((c)=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select></div>`
+        : '';
+      const headers = role === 'alumno'
+        ? ['ID','Nombre','Email','Carrera','Contrasena','Activo','Acciones']
+        : ['ID','Nombre','Email','Contrasena','Activo','Acciones'];
+      const userRows = users.map((u) => {
+        const actions = `<td class="actions"><button class="btn-edit" onclick='editUser(${JSON.stringify(u)})'>Editar</button> <button class="btn-delete" onclick="deleteUser(${u.id}, '${role}')">Eliminar</button></td>`;
+        if (role === 'alumno') {
+          return `<tr><td>${u.id}</td><td>${u.nombre}</td><td>${u.email}</td><td>${td(u.carrera) || 'Sin carrera'}</td><td>${td(u.password_visible)}</td><td>${u.activo ? 'Si' : 'No'}</td>${actions}</tr>`;
+        }
+        return `<tr><td>${u.id}</td><td>${u.nombre}</td><td>${u.email}</td><td>${td(u.password_visible)}</td><td>${u.activo ? 'Si' : 'No'}</td>${actions}</tr>`;
+      });
+      content().innerHTML = `
+        <div class="card">
+          <h2>${role === 'alumno' ? 'Alumnos' : 'Profesores'}</h2>
+          <form id="userForm">
+            ${formFields([
+              { name: 'nombre', label: 'Nombre', required: true },
+              { name: 'email', label: 'Email', type: 'email', required: true },
+              { name: 'password', label: 'Password', type: 'password', required: true }
+            ])}
+            ${carreraField}
+            <input name="rol" type="hidden" value="${role}">
+            <br><button class="btn-save">Guardar</button>
+          </form>
+        </div>
+        ${table(headers, userRows)}
+      `;
+      document.getElementById('userForm').onsubmit = async (event) => {
+        event.preventDefault();
+        await apiFetch('POST', '/api/usuarios', Object.fromEntries(new FormData(event.target).entries()));
+        showToast('Usuario creado', true);
+        renderUserCrud(role);
+      };
+    }
+
+    function render_alumnos_admin() { renderUserCrud('alumno'); }
+    function render_profesores() { renderUserCrud('profesor'); }
+
+    window.editUser = async (u) => {
+      const nombre = prompt('Nombre', u.nombre);
+      if (!nombre) return;
+      const email = prompt('Email', u.email);
+      const activo = await confirmAction('¿Dejar usuario activo?', 'Si cancelas, el usuario quedará inactivo.') ? 1 : 0;
+      await apiFetch('PUT', `/api/usuarios/${u.id}`, { nombre, email, rol: u.rol, activo });
+      showToast('Usuario actualizado', true);
+      renderUserCrud(u.rol);
+    };
+
+    window.deleteUser = async (id, role) => {
+      if (!await confirmAction('¿Eliminar usuario?')) return;
+      await apiFetch('DELETE', `/api/usuarios/${id}`);
+      showToast('Usuario eliminado', true);
+      renderUserCrud(role);
+    };
+
+    async function render_cursos_admin() {
+      const [cursos, carreras] = await Promise.all([
+        apiFetch('GET', '/api/cursos'),
+        apiFetch('GET', '/api/carreras')
+      ]);
+      const profesoresPorCurso = {};
+      await Promise.all(cursos.map(async (curso) => {
+        profesoresPorCurso[curso.id] = await apiFetch('GET', `/api/cursos/${curso.id}/profesores`);
+      }));
+      const carreraOptions = carreras.map((c)=>({ value: c.id, label: c.nombre }));
+      content().innerHTML = `
+        <div class="card">
+          <h2>Curso</h2>
+          <form id="cursoForm">${formFields([
+            {name:'carrera_id',label:'Carrera',type:'select',options:carreraOptions},
+            {name:'nombre',label:'Nombre',required:true},
+            {name:'descripcion',label:'Descripción'}
+          ])}<br><button class="btn-save">Guardar</button></form>
+        </div>
+        ${table(['ID','Carrera','Nombre','Descripción','Profesor asignado','Acciones'], cursos.map((c) => `
+          <tr><td>${c.id}</td><td>${td(c.carrera)}</td><td>${c.nombre}</td><td>${td(c.descripcion)}</td><td>${(profesoresPorCurso[c.id] || []).map((p) => p.nombre).join(', ') || 'Sin profesor'}</td>
+          <td class="actions">
+            <button class="btn-edit" onclick='editCurso(${JSON.stringify(c)})'>Editar</button>
+            <button class="btn-dark" onclick="manageHorarios(${c.id})">Gestionar horarios</button>
+            <button class="btn-save" onclick="manageAsignaciones(${c.id})">Asignar profesor</button>
+            <button class="btn-dark" onclick="manageAsignaciones(${c.id})">Alumnos</button>
+            <button class="btn-delete" onclick="deleteCurso(${c.id})">Eliminar</button>
+          </td></tr>`))}
+      `;
+      document.getElementById('cursoForm').onsubmit = async (event) => {
+        event.preventDefault();
+        await apiFetch('POST', '/api/cursos', Object.fromEntries(new FormData(event.target).entries()));
+        showToast('Curso creado', true);
+        render_cursos_admin();
+      };
+    }
+
+    window.editCurso = async (c) => {
+      const nombre = prompt('Nombre', c.nombre);
+      if (!nombre) return;
+      const descripcion = prompt('Descripción', c.descripcion || '');
+      const carreras = await apiFetch('GET', '/api/carreras');
+      const carreraTexto = carreras.map((car)=>`${car.id}: ${car.nombre}`).join('\n');
+      const carrera_id = prompt(`ID de carrera:\n${carreraTexto}`, c.carrera_id || '');
+      await apiFetch('PUT', `/api/cursos/${c.id}`, { nombre, descripcion, carrera_id, activo: c.activo });
+      render_cursos_admin();
+    };
+    window.deleteCurso = async (id) => { if (await confirmAction('¿Eliminar curso?')) { await apiFetch('DELETE', `/api/cursos/${id}`); showToast('Curso eliminado', true); render_cursos_admin(); } };
+
+    window.manageHorarios = async (cursoId) => {
+      const horarios = await apiFetch('GET', `/api/cursos/${cursoId}/horarios`);
+      content().innerHTML = `
+        <div class="card"><h2>Horarios</h2><form id="horarioForm">
+        ${formFields([
+          {name:'dia',label:'Día',type:'select',options:['lunes','martes','miércoles','jueves','viernes','sábado'].map((d)=>({value:d,label:d}))},
+          {name:'hora_inicio',label:'Inicio',type:'time',required:true},
+          {name:'hora_fin',label:'Fin',type:'time',required:true},
+          {name:'aula',label:'Aula'}
+        ])}<br><button class="btn-save">Guardar</button> <button type="button" class="btn-cancel" onclick="render_cursos_admin()">Volver</button></form></div>
+        ${table(['Día','Inicio','Fin','Aula','Acciones'], horarios.map((h)=>`<tr><td>${h.dia}</td><td>${h.hora_inicio}</td><td>${h.hora_fin}</td><td>${td(h.aula)}</td><td><button class="btn-delete" onclick="deleteHorario(${h.id},${cursoId})">Eliminar</button></td></tr>`))}
+      `;
+      document.getElementById('horarioForm').onsubmit = async (e) => { e.preventDefault(); await apiFetch('POST', `/api/cursos/${cursoId}/horarios`, Object.fromEntries(new FormData(e.target).entries())); manageHorarios(cursoId); };
+    };
+    window.deleteHorario = async (id, cursoId) => { if (!await confirmAction('¿Eliminar horario?')) return; await apiFetch('DELETE', `/api/horarios/${id}`); showToast('Horario eliminado', true); manageHorarios(cursoId); };
+
+    window.manageAsignaciones = async (cursoId) => {
+      const [alumnos, profesores, allProfesores, cursos] = await Promise.all([
+        apiFetch('GET', `/api/cursos/${cursoId}/alumnos`),
+        apiFetch('GET', `/api/cursos/${cursoId}/profesores`),
+        apiFetch('GET', '/api/usuarios?rol=profesor'),
+        apiFetch('GET', '/api/cursos')
+      ]);
+      const curso = cursos.find((c) => Number(c.id) === Number(cursoId));
+      content().innerHTML = `
+        <div class="card"><h2>Asignar profesor y alumnos</h2>
+          <p><strong>Curso:</strong> ${td(curso?.nombre)}<br><strong>Carrera:</strong> ${td(curso?.carrera) || 'Sin carrera'}</p>
+          <p class="empty-state">Los alumnos se asignan desde su carrera. Todo alumno inscrito en esta carrera verá automáticamente este curso.</p>
+          <div class="grid">
+            <form id="asigProf">
+              <label>Profesor que dará este curso</label>
+              <select name="profesor_id">${allProfesores.map((u)=>`<option value="${u.id}">${u.nombre} - ${u.email}</option>`)}</select>
+              <br><br><button class="btn-save">Asignar profesor</button>
+            </form>
+          </div><br><button class="btn-cancel" onclick="render_cursos_admin()">Volver</button>
+        </div>
+        ${table(['Profesores asignados','Acciones'], profesores.map((p)=>`<tr><td>${p.nombre}<br><small>${p.email}</small></td><td><button class="btn-delete" onclick="quitarProfesor(${cursoId},${p.id})">Quitar profesor</button></td></tr>`))}
+        ${table(['Alumnos de la carrera','Email'], alumnos.map((a)=>`<tr><td>${a.nombre}</td><td>${td(a.email)}</td></tr>`))}
+      `;
+      document.getElementById('asigProf').onsubmit = async (e) => { e.preventDefault(); await apiFetch('POST', `/api/cursos/${cursoId}/asignar-profesor`, Object.fromEntries(new FormData(e.target).entries())); showToast('Profesor asignado al curso', true); manageAsignaciones(cursoId); };
+    };
+    window.quitarProfesor = async (c,p) => { if (!await confirmAction('¿Quitar profesor del curso?')) return; await apiFetch('DELETE', `/api/cursos/${c}/quitar-profesor/${p}`); showToast('Profesor quitado del curso', true); manageAsignaciones(c); };
+    window.quitarAlumno = async (c,a) => { if (!await confirmAction('¿Quitar alumno del curso?')) return; await apiFetch('DELETE', `/api/cursos/${c}/quitar-alumno/${a}`); showToast('Alumno quitado del curso', true); manageAsignaciones(c); };
+
+    async function render_reportes_admin() {
+      const rows = await apiFetch('GET', '/api/reportes/global');
+      content().innerHTML = table(['Curso','Alumnos','Clases','% asistencia'], rows.map((r)=>`<tr><td>${r.nombre}</td><td>${r.alumnos}</td><td>${r.clases}</td><td>${r.asistencia_promedio || 0}%</td></tr>`));
+    }
+
+    // ===== MODULO CARRERAS =====
+    async function render_carreras_admin() {
+      const [rows, profesores] = await Promise.all([
+        apiFetch('GET', '/api/carreras/resumen'),
+        apiFetch('GET', '/api/usuarios?rol=profesor')
+      ]);
+      const total = rows.reduce((sum, carrera) => sum + Number(carrera.cantidad_alumnos || 0), 0);
+      content().innerHTML = `
+        <div class="card">
+          <h2>Carreras</h2>
+          <form id="carreraForm">
+            ${formFields([
+              {name:'nombre',label:'Nombre',required:true},
+              {name:'descripcion',label:'Descripción'}
+            ])}
+            <br><button class="btn-save">Agregar carrera</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Asignar profesor por carrera</h2>
+          <form id="asignarProfesorCarreraForm" class="grid">
+            <div>
+              <label>Carrera</label>
+              <select name="carrera_id">${rows.map((c)=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select>
+            </div>
+            <div>
+              <label>Profesor</label>
+              <select name="profesor_id">${profesores.map((p)=>`<option value="${p.id}">${p.nombre} - ${p.email}</option>`).join('')}</select>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button class="btn-save">Asignar a cursos de la carrera</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <p>Total de alumnos asignados a carreras: <strong>${total}</strong></p>
+        </div>
+        ${table(['Carrera','Descripción','Alumnos','Estado'], rows.map((c)=>`
+          <tr>
+            <td><strong>${c.nombre}</strong></td>
+            <td>${td(c.descripcion)}</td>
+            <td>${c.cantidad_alumnos || 0}</td>
+            <td>${Number(c.activo) === 1 ? 'Activa' : 'Inactiva'}</td>
+          </tr>`))}
+      `;
+      document.getElementById('carreraForm').onsubmit = async (event) => {
+        event.preventDefault();
+        await apiFetch('POST', '/api/carreras', Object.fromEntries(new FormData(event.target).entries()));
+        showToast('Carrera agregada', true);
+        render_carreras_admin();
+      };
+      document.getElementById('asignarProfesorCarreraForm').onsubmit = async (event) => {
+        event.preventDefault();
+        const body = Object.fromEntries(new FormData(event.target).entries());
+        const result = await apiFetch('POST', `/api/carreras/${body.carrera_id}/asignar-profesor`, { profesor_id: body.profesor_id });
+        showToast(`${result.message}. Cursos asignados: ${result.cursos_asignados}`, true);
+        render_carreras_admin();
+      };
+    }
+
+    async function render_mis_cursos_profesor() {
+      const cursos = await apiFetch('GET', '/api/profesor/cursos');
+      if (!cursos.length) {
+        content().innerHTML = `<div class="card"><h2>Mis cursos</h2><p class="empty-state">No tienes cursos asignados todavía. Pide a administración que te asigne un curso para comenzar.</p></div>`;
+        return;
+      }
+      const cards = await Promise.all(cursos.map(async (c) => {
+        const horarios = await apiFetch('GET', `/api/cursos/${c.id}/horarios`);
+        return `<div class="card">
+          <h2>${c.nombre}</h2>
+          <strong>Carrera: ${td(c.carrera) || 'Sin carrera'}</strong>
+          <p>${td(c.descripcion)}</p>
+          <h3>Horarios asignados por administración</h3>
+          <p>${horarios.map((h)=>`${h.dia} ${h.hora_inicio}-${h.hora_fin} ${td(h.aula)}`).join('<br>') || 'Sin horarios asignados'}</p>
+        </div>`;
+      }));
+      content().innerHTML = `<div class="grid">${cards.join('')}</div>`;
+    }
+
+    async function profesorCourseSelector(onChange) {
+      const cursos = await apiFetch('GET', '/api/profesor/cursos');
+      return `<select id="cursoSelect" onchange="${onChange}">${cursos.map((c)=>`<option value="${c.id}">${c.nombre}</option>`)}</select>`;
+    }
+
+    async function render_asistencia_profesor() {
+      content().innerHTML = `<div class="card"><label>Curso</label>${await profesorCourseSelector('loadProfesorClases()')}<div id="profAsistencia"></div></div>`;
+      loadProfesorClases();
+    }
+
+    window.loadProfesorClases = async () => {
+      stopScanner();
+      const cursoId = document.getElementById('cursoSelect').value;
+      const today = localDateValue();
+      document.getElementById('profAsistencia').innerHTML = `
+        <form id="claseForm" class="grid">
+          <div><label>Fecha</label><input id="claseFecha" name="fecha" type="date" min="${today}" value="${today}" required></div>
+          <div><label>Hora</label><input name="hora_inicio" type="time" required></div>
+          <div><label>Ventana minutos</label><input name="ventana_minutos" type="number" min="1" value="15"></div>
+          <div><label>&nbsp;</label><button class="btn-save">Abrir sesion de asistencia</button></div>
+        </form><div id="sessionArea"></div><div id="alumnosClase"></div>
+      `;
+      document.getElementById('claseForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const body = Object.fromEntries(new FormData(e.target).entries());
+        // Normalize fecha: if user typed dd/mm/yyyy, convert to yyyy-mm-dd
+        if (body.fecha && body.fecha.includes('/')) {
+          const parts = body.fecha.split('/').map(p=>p.trim());
+          if (parts.length === 3) {
+            const [d, m, y] = parts;
+            body.fecha = `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+          }
+        }
+        // Only prevent past dates. Allow creating attendance for today
+        // even if the chosen time is earlier than the current time.
+        if (body.fecha < today) {
+          showToast('No puedes crear asistencia en una fecha pasada.');
+          return;
+        }
+        if (Number(body.ventana_minutos) < 1) {
+          showToast('La ventana de tiempo debe ser de al menos 1 minuto.');
+          return;
+        }
+        body.curso_id = cursoId;
+        const clase = await apiFetch('POST', '/api/clases', body);
+        await openProfesorSession(clase.id);
+        await loadClaseAlumnos(clase.id);
+      };
+    };
+
+    async function openProfesorSession(claseId) {
+      const session = await apiFetch('POST', '/api/sesiones/abrir', { clase_id: claseId });
+      window.activeProfesorSession = session;
+      window.profesorScannedStudents = [];
+      window.profesorScannedQr = new Set();
+      document.getElementById('sessionArea').innerHTML = `
+        <div class="scan-shell">
+          <div class="scan-head">
+            <strong>Sesion activa</strong>
+            <span class="scan-pill">${td(session.abierta_en)}</span>
+          </div>
+          <div class="scan-frame">
+            <video id="video" muted playsinline></video>
+            <canvas id="scanCanvas" style="display:none"></canvas>
+            <div class="scan-corners"></div>
+            <div class="scan-hint">Escanea el QR permanente del alumno</div>
+          </div>
+          <div id="scanStatus" class="scan-student">Activando camara...</div>
+          <div id="scanSuccess" class="scan-success"></div>
+          <br>
+          <button class="btn-delete" onclick="closeProfesorSession()">Cerrar sesion</button>
+        </div>
+        <div class="card">
+          <h3>Alumnos registrados en esta sesion</h3>
+          <div id="registeredStudents">${table(['Alumno','Hora'], [])}</div>
+        </div>
+      `;
+      showToast('Sesion abierta. Escanea el QR del alumno.', true);
+      startScanner(registerProfesorStudentQr).catch((err) => {
+        const status = document.getElementById('scanStatus');
+        if (status) status.textContent = 'No se pudo activar la camara. Revisa permisos del navegador.';
+        showToast(err.message || 'No se pudo activar la camara');
+      });
+    }
+
+    async function registerProfesorStudentQr(qrData) {
+      if (!window.activeProfesorSession) return;
+      const clean = String(qrData || '').trim();
+      if (!clean || window.profesorScannedQr?.has(clean)) return;
+      window.profesorScannedQr.add(clean);
+      const result = await apiFetch('POST', `/api/sesiones/${window.activeProfesorSession.sesion_id}/registrar`, { qr_data: clean });
+      if (result.ok === false) {
+        showToast(result.mensaje || 'Ya registrado');
+        setTimeout(() => window.profesorScannedQr?.delete(clean), 2500);
+        return;
+      }
+      window.profesorScannedStudents.push(result);
+      const status = document.getElementById('scanStatus');
+      if (status) status.textContent = `${result.alumno} registrado`;
+      const success = document.getElementById('scanSuccess');
+      if (success) {
+        success.innerHTML = `Asistencia registrada<br><span>${td(result.alumno)} - ${td(result.hora)}</span>`;
+        success.classList.add('visible');
+      }
+      document.getElementById('registeredStudents').innerHTML = table(['Alumno','Hora'], window.profesorScannedStudents.map((row)=>`<tr><td>${td(row.alumno)}</td><td>${td(row.hora)}</td></tr>`));
+      await loadClaseAlumnos(window.activeProfesorSession.clase_id);
+      showToast('Asistencia registrada correctamente', true);
+      setTimeout(() => window.profesorScannedQr?.delete(clean), 2500);
+    }
+
+    window.closeProfesorSession = async () => {
+      if (!window.activeProfesorSession) return;
+      await apiFetch('POST', `/api/sesiones/${window.activeProfesorSession.sesion_id}/cerrar`);
+      stopScanner();
+      showToast('Sesion cerrada', true);
+      const area = document.getElementById('sessionArea');
+      if (area) area.innerHTML = '<div class="card"><strong>Sesion cerrada.</strong></div>';
+      window.activeProfesorSession = null;
+    };
+
+    async function loadClaseAlumnos(claseId) {
+      const rows = await apiFetch('GET', `/api/clases/${claseId}/alumnos`);
+      document.getElementById('alumnosClase').innerHTML = table(['Alumno','Estado','Hora'], rows.map((r)=>`<tr><td>${r.nombre}</td><td>${badge(r.estado)}</td><td>${td(r.hora_registro)}</td></tr>`));
+    }
+
+    async function render_alumnos_profesor() {
+      content().innerHTML = `<div class="card"><label>Curso</label>${await profesorCourseSelector('loadProfesorAlumnos()')}<div id="profAlumnos"></div></div>`;
+      loadProfesorAlumnos();
+    }
+    window.loadProfesorAlumnos = async () => {
+      const rows = await apiFetch('GET', `/api/cursos/${document.getElementById('cursoSelect').value}/alumnos`);
+      document.getElementById('profAlumnos').innerHTML = table(['ID','Nombre','Email'], rows.map((r)=>`<tr><td>${r.id}</td><td>${r.nombre}</td><td>${r.email}</td></tr>`));
+    };
+
+    async function render_notas_profesor() {
+      content().innerHTML = `<div class="card"><label>Curso</label>${await profesorCourseSelector('loadNotasProfesor()')}<div id="notasArea"></div></div>`;
+      loadNotasProfesor();
+    }
+    window.loadNotasProfesor = async () => {
+      const cursoId = document.getElementById('cursoSelect').value;
+      const [alumnos, notas] = await Promise.all([apiFetch('GET', `/api/cursos/${cursoId}/alumnos`), apiFetch('GET', `/api/notas/curso/${cursoId}`)]);
+      document.getElementById('notasArea').innerHTML = `
+        <form id="notaForm" class="grid">
+          <div><label>Alumno</label><select name="alumno_id">${alumnos.map((a)=>`<option value="${a.id}">${a.nombre}</option>`)}</select></div>
+          <div><label>Nota</label><input name="nota" type="number" step="0.01"></div>
+          <div><label>Descripción</label><input name="descripcion"></div>
+          <button class="btn-save">Guardar</button>
+        </form>
+        ${table(['Alumno','Nota','Descripción','Fecha','Acciones'], notas.map((n)=>`<tr><td>${n.alumno}</td><td>${n.nota}</td><td>${td(n.descripcion)}</td><td>${n.fecha}</td><td><button class="btn-edit" onclick="editNota(${n.id}, '${n.nota}', '${td(n.descripcion)}')">Editar</button> <button class="btn-delete" onclick="deleteNota(${n.id})">Eliminar</button></td></tr>`))}
+      `;
+      document.getElementById('notaForm').onsubmit = async (e) => { e.preventDefault(); const body = Object.fromEntries(new FormData(e.target).entries()); body.curso_id = cursoId; await apiFetch('POST','/api/notas',body); loadNotasProfesor(); };
+    };
+    window.editNota = async (id, nota, descripcion) => { await apiFetch('PUT', `/api/notas/${id}`, { nota: prompt('Nota', nota), descripcion: prompt('Descripción', descripcion) }); loadNotasProfesor(); };
+    window.deleteNota = async (id) => { if (!await confirmAction('¿Eliminar nota?')) return; await apiFetch('DELETE', `/api/notas/${id}`); showToast('Nota eliminada', true); loadNotasProfesor(); };
+
+    async function render_reportes_profesor() {
+      content().innerHTML = `<div class="card"><label>Curso</label>${await profesorCourseSelector('loadReporteProfesor()')} <button class="btn-dark" onclick="exportCSV()">Exportar CSV</button><div id="reporteProfesor"></div></div>`;
+      loadReporteProfesor();
+    }
+    window.loadReporteProfesor = async () => {
+      const rows = await apiFetch('GET', `/api/reportes/curso/${document.getElementById('cursoSelect').value}`);
+      window.lastReport = rows;
+      document.getElementById('reporteProfesor').innerHTML = table(['Alumno','Clases','Presentes','%'], rows.map((r)=>`<tr><td>${r.nombre}</td><td>${r.total_clases}</td><td>${r.presentes || 0}</td><td>${r.porcentaje || 0}%</td></tr>`));
+    };
+    window.exportCSV = () => {
+      const csv = ['Alumno,Clases,Presentes,Porcentaje', ...(window.lastReport || []).map((r)=>`${r.nombre},${r.total_clases},${r.presentes || 0},${r.porcentaje || 0}`)].join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'reporte.csv'; a.click();
+    };
+
+    async function render_mis_cursos_alumno() {
+      const rows = await apiFetch('GET', '/api/alumno/cursos');
+      if (!rows.length) {
+        content().innerHTML = `<div class="card"><h2>Mis cursos</h2><p class="empty-state">Aún no estás inscrito en ningún curso. Contacta a tu profesor o administración para agregarte.</p></div>`;
+        return;
+      }
+      content().innerHTML = `<div class="grid">${rows.map((c)=>`<div class="card"><h2>${c.nombre}</h2><p>${td(c.descripcion)}</p><strong>Profesor: ${td(c.profesores)}</strong></div>`).join('')}</div>`;
+    }
+
+    async function render_mi_qr_alumno() {
+      const data = await apiFetch('GET', '/api/alumno/mi-qr');
+      content().innerHTML = `
+        <div class="card student-qr">
+          <h2>Mi QR de alumno</h2>
+          <p>Muestra este QR a tu profesor para registrar tu asistencia.</p>
+          <img id="studentQrImage" src="${data.qr_code}" alt="Mi QR de alumno">
+          <button class="btn-save" onclick="downloadMyQr()">Descargar QR</button>
+        </div>
+      `;
+    }
+
+    window.downloadMyQr = () => {
+      const image = document.getElementById('studentQrImage');
+      if (!image) return;
+      const link = document.createElement('a');
+      link.href = image.src;
+      link.download = `qr-alumno-${usuario.id}.png`;
+      link.click();
+    };
+    async function render_horarios_alumno() {
+      const rows = await apiFetch('GET', '/api/alumno/horarios');
+      content().innerHTML = table(['Curso','Día','Inicio','Fin','Aula'], rows.map((r)=>`<tr><td>${r.curso}</td><td>${r.dia}</td><td>${r.hora_inicio}</td><td>${r.hora_fin}</td><td>${td(r.aula)}</td></tr>`));
+    }
+    function render_escanear_qr_alumno() {
+      content().innerHTML = `
+        <div class="scan-shell">
+          <div class="scan-head">
+            <strong>Registrar asistencia</strong>
+            <span class="scan-pill">Alumno</span>
+          </div>
+          <div class="scan-frame">
+            <video id="video" muted playsinline></video>
+            <canvas id="scanCanvas" style="display:none"></canvas>
+            <div class="scan-corners"></div>
+            <div class="scan-hint">Apunta al código QR de asistencia</div>
+          </div>
+          <div id="scanStatus" class="scan-student">Activando cámara...</div>
+          <div id="scanSuccess" class="scan-success"></div>
+        </div>
+        <div class="card">
+          <div class="grid">
+            <div>
+              <label>Token manual</label>
+              <input id="manualQrToken" placeholder="Pega aquí el token si la cámara no lo lee">
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button class="btn-save" onclick="registerManualToken()">Registrar asistencia</button>
+            </div>
+          </div>
+        </div>
+      `;
+      startScanner().catch((err) => {
+        const status = document.getElementById('scanStatus');
+        if (status) status.textContent = 'No se pudo activar la cámara. Revisa permisos del navegador.';
+        showToast(err.message || 'No se pudo activar la cámara');
+      });
+    }
+
+    async function registerAttendanceToken(rawToken) {
+      const cleanToken = String(rawToken || '').trim();
+      if (!cleanToken) {
+        showToast('Token vacío');
+        return;
+      }
+      await apiFetch('POST','/api/asistencias/registrar',{ token: cleanToken });
+      showToast('Asistencia registrada', true);
+      const status = document.getElementById('scanStatus');
+      if (status) status.textContent = 'QR aceptado';
+      const success = document.getElementById('scanSuccess');
+      if (success) {
+        success.innerHTML = 'Asistencia registrada correctamente<br><span>Tu asistencia fue guardada.</span>';
+        success.classList.add('visible');
+      }
+      stopScanner();
+    }
+
+    window.registerManualToken = async () => {
+      try {
+        await registerAttendanceToken(document.getElementById('manualQrToken').value);
+      } catch (err) {
+        document.getElementById('scanStatus').textContent = err.message;
+      }
+    };
+    async function startScanner(onCode = registerAttendanceToken) {
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('scanCanvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      } catch (err) {
+        scannerStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      video.srcObject = scannerStream;
+      await video.play();
+      const tick = async () => {
+        if (!video.videoWidth) { scannerAnimation = requestAnimationFrame(tick); return; }
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight; ctx.drawImage(video,0,0);
+        const imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        if (code) {
+          try {
+            await onCode(code.data);
+            if (onCode === registerAttendanceToken) return;
+          } catch (err) {
+            document.getElementById('scanStatus').textContent = err.message;
+          }
+        }
+        scannerAnimation = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+    function stopScanner() {
+      if (scannerAnimation) cancelAnimationFrame(scannerAnimation);
+      if (scannerStream) scannerStream.getTracks().forEach((t)=>t.stop());
+      scannerAnimation = null; scannerStream = null;
+    }
+    async function render_asistencias_alumno() {
+      const rows = await apiFetch('GET', '/api/alumno/asistencias');
+      content().innerHTML = table(['Curso','Fecha','Hora','Estado','% curso'], rows.map((r)=>`<tr><td>${r.curso}</td><td>${td(r.fecha)}</td><td>${td(r.hora_inicio)}</td><td>${badge(r.estado)}</td><td>${td(r.porcentaje) || 0}%</td></tr>`));
+    }
+    async function render_notas_alumno() {
+      const rows = await apiFetch('GET', '/api/alumno/notas');
+      content().innerHTML = table(['Curso','Descripción','Nota','Fecha'], rows.map((r)=>`<tr><td>${r.curso}</td><td>${td(r.descripcion)}</td><td>${td(r.nota)}</td><td>${td(r.fecha)}</td></tr>`));
+    }
+
+    if (localStorage.getItem('darkMode') === '1') {
+      document.body.classList.add('dark');
+    }
+
+    if (token && usuario) renderDashboard(); else renderLogin();
+  </script>
+</body>
+</html>
